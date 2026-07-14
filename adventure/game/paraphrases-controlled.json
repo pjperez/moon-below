@@ -1,0 +1,227 @@
+{
+  "schema": "moon-below-controlled-paraphrases-v1",
+  "note": "Offline-only independent surface families using the reviewed visible vocabulary.",
+  "families": {
+    "LOOKED": [
+      "the {local} remains in the {room} .",
+      "pale light moves through the {room} near {local} .",
+      "in the {room} you wait near the {local} .",
+      "the {local} shadow stains the {room} .",
+      "under pale light the {room} holds {local} .",
+      "dark {room} remains still around {local} ."
+    ],
+    "LISTENED_FAR": [
+      "the {local} sound moves through the {room} .",
+      "soft sound answers in the {room} .",
+      "{local} sound returns under the {room} .",
+      "in the {room} your breath answers {local} .",
+      "iron steps move beyond the {room} .",
+      "soft sound remains under the {room} ."
+    ],
+    "LISTENED_NEAR": [
+      "the warden moves near the {local} .",
+      "iron steps answer in the {room} .",
+      "a chain moves near {local} under the {room} .",
+      "near the {local} the warden follows your breath .",
+      "the {room} answers with a near chain .",
+      "your breath wakes the warden near {local} ."
+    ],
+    "WAITED": [
+      "you wait with {local} in the {room} .",
+      "the {local} remains still in the {room} .",
+      "in {room} your breath moves near {local} .",
+      "shadow moves beyond {local} in {room} .",
+      "under the {room} one soft {local} answers .",
+      "your wait stains the {local} in {room} ."
+    ],
+    "ITEM_TAKEN": [
+      "the {item} remains in your hand .",
+      "you take the {item} under shadow .",
+      "your hand closes near the {item} .",
+      "the cold {item} moves with you .",
+      "the {item} moves with you into shadow .",
+      "pale light moves near the {item} ."
+    ],
+    "LAMP_LIT": [
+      "pale flame wakes in the lamp .",
+      "the brass lamp wakes in shadow .",
+      "you light one pale flame ."
+    ],
+    "LAMP_EXTINGUISHED": [
+      "you close the lamp and shadow returns .",
+      "the pale flame falls into silence .",
+      "dark shadow returns near the brass lamp ."
+    ],
+    "LAMP_EMPTY": [
+      "the empty lamp refuses your hand .",
+      "no flame remains in the brass .",
+      "the lamp remains cold and dark ."
+    ],
+    "LAMP_REFILLED": [
+      "oil moves into the brass lamp .",
+      "oil remains in the brass lamp .",
+      "pale flame returns with the oil ."
+    ],
+    "MACHINE_PRIMED": [
+      "oil moves under the iron gears .",
+      "the empty gears take the oil .",
+      "oil clears sound in the machine ."
+    ],
+    "MACHINE_COMMITTED": [
+      "the crank turns and remains in iron .",
+      "iron wakes near the fixed crank .",
+      "you leave the crank in the gears ."
+    ],
+    "ENTERED": [
+      "cold breath moves into the {room} .",
+      "your shadow moves into the {room} .",
+      "pale light moves into the {room} .",
+      "dark shadow moves into the {room} .",
+      "soft sound moves into the {room} .",
+      "one step moves into the {room} ."
+    ],
+    "DARK_ENTRY": [
+      "your dark step wakes a chain .",
+      "dark breath wakes near your steps .",
+      "shadow breaks under your step .",
+      "dark sound follows your steps .",
+      "the warden hears the dark {room} .",
+      "iron follows your unlit step ."
+    ],
+    "FLOODED_CROSSING": [
+      "black water stains you in the drain .",
+      "wet water stains your light and breath .",
+      "cold water moves under the moon ."
+    ],
+    "ECHO_LEARNED": [
+      "low high low returns in the pump .",
+      "low high low returns through the iron .",
+      "the pump answers with low high low ."
+    ],
+    "ECHO_OPENED": [
+      "low high low opens the silver door .",
+      "the fork opens the silver door .",
+      "low high low breaks the old silence ."
+    ],
+    "ECHO_FAILED": [
+      "one low sound and the door refuses your hand .",
+      "iron sound fails against the bones .",
+      "the silver door refuses the fork ."
+    ],
+    "BELL_RUNG": [
+      "the bones bell wakes the warden near .",
+      "one dead sound moves the chain near .",
+      "the bell answers with iron steps ."
+    ],
+    "CHART_LEARNED": [
+      "the chart wakes the bind rune .",
+      "true light wakes in the chart .",
+      "the moon chart opens the bind rune ."
+    ],
+    "KEY_TAKEN": [
+      "the moon key stains your hand .",
+      "cold light moves with the key .",
+      "you take the key and its shadow ."
+    ],
+    "BREAK_LEARNED": [
+      "the break rune wakes in silver bones .",
+      "the shrine wakes the break rune .",
+      "old bones open under the break rune ."
+    ],
+    "VEIN_OPENED": [
+      "the bones shaft opens into shadow .",
+      "break opens a path through silver bones .",
+      "a silver shaft wakes beyond the shrine ."
+    ],
+    "KEY_PURIFIED": [
+      "the mirror stains as the key clears .",
+      "silver clears the key and turns dark .",
+      "your key shines as the mirror stains ."
+    ],
+    "VESPER_WARY": [
+      "the owl moves beyond your pale flame .",
+      "the owl remains beyond your brass lamp .",
+      "the owl remains beyond your pale lamp ."
+    ],
+    "VESPER_ALLIED": [
+      "a feather falls near the owl .",
+      "the owl follows you in soft shadow .",
+      "soft wing wakes near the old chain ."
+    ],
+    "VESPER_WARNED": [
+      "the owl remains beyond your dark hand .",
+      "the owl answers and remains beyond .",
+      "dark wing refuses your hand ."
+    ],
+    "VESPER_FLED": [
+      "the owl moves into empty shadow .",
+      "the owl moves beyond the room .",
+      "soft wing falls into the eclipse ."
+    ],
+    "MOONWASHED": [
+      "one dark shadow falls under the rain .",
+      "cold rain clears shadow under your hand .",
+      "owl light clears your dark hand ."
+    ],
+    "ORRERY_ALIGNED": [
+      "true light opens the hidden shaft .",
+      "the chart turns the gears under true light .",
+      "pale gears turn under the true eclipse ."
+    ],
+    "ORRERY_FORCED": [
+      "black light opens the iron gears .",
+      "black light stains your hand .",
+      "iron breaks as the shaft opens ."
+    ],
+    "OPTIC_INSTALLED": [
+      "the {item} remains in the lens .",
+      "you turn the {item} under the moon .",
+      "silver glass turns inside the lens ."
+    ],
+    "UNKNOWN_RUNE": [
+      "the old rune stains your hand .",
+      "black light refuses the nameless rune .",
+      "the gate remains closed and cold ."
+    ],
+    "ENDING_FLED": [
+      "you leave the warden under the morning .",
+      "morning rises above the old gate .",
+      "you leave as the chain remains below ."
+    ],
+    "ENDING_BIND": [
+      "bind closes the warden under the gate .",
+      "the gate closes near the living chain .",
+      "bind closes with the warden below ."
+    ],
+    "ENDING_TURN": [
+      "turn opens the moon above the gate .",
+      "the chain falls below the warden .",
+      "black sky wakes beyond the open gate ."
+    ],
+    "ENDING_SEVER": [
+      "silver light and living chain break .",
+      "the warden leaves the shadow below .",
+      "morning returns under no moon ."
+    ],
+    "ENDING_CLAIM": [
+      "the chain closes near your hand .",
+      "you are the moon warden .",
+      "your shadow remains in the gate ."
+    ],
+    "CAPTURED": [
+      "the warden answers your sound .",
+      "cold chain takes your steps under the room .",
+      "iron takes your steps below ."
+    ],
+    "HIDDEN": [
+      "the warden moves beyond your shadow .",
+      "you wait as the chain moves beyond .",
+      "your breath remains hidden in dark shadow ."
+    ],
+    "FEATHER_WARD": [
+      "the feather breaks under a cold chain .",
+      "owl light turns the warden beyond .",
+      "one soft feather saves your breath ."
+    ]
+  }
+}

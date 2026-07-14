@@ -1,0 +1,32 @@
+name: Build ROM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install GBDK-2020 4.5.0
+        run: |
+          curl -L --fail -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz
+          tar -xzf gbdk.tar.gz -C "$RUNNER_TEMP"
+      - name: Build standalone ROM
+        env:
+          GBDK_HOME: ${{ runner.temp }}/gbdk
+        run: make rom PYTHON=python3
+      - name: Repository safety
+        run: python3 tools/safety_scan.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moon-below-rom
+          path: |
+            gb/moon-below.gb
+            gb/moon-below.gb.sha256
+            build/build-report.json

@@ -1,0 +1,10 @@
+{
+  "schema": "moon-below-demo-provenance-v1",
+  "file": "media/moon-below-demo.gif",
+  "rom_sha256": "9606843EF6F5E19C0985D6D7332FFE3845C095CADD159107890400204F448B30",
+  "emulator": "PyBoy 2.7.0, DMG mode",
+  "frames": 226,
+  "fps": 6,
+  "duration_seconds": 37.666666666666664,
+  "processing": "2x nearest-neighbour only; no interpolation; all game frames from the ROM"
+}

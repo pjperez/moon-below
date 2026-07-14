@@ -1,0 +1,34 @@
+{
+  "schema": "moon-below-split-manifest-v1",
+  "policy": {
+    "train": 70,
+    "validation": 15,
+    "test": 15,
+    "unit": "state+action+outcome+lineage"
+  },
+  "route_holdouts": {
+    "dawn_true": "validation",
+    "dawn_forced": "test",
+    "machine_bind": "validation",
+    "lower_bind": "test",
+    "alignment_turn": "test",
+    "vesper_turn": "validation",
+    "starless_morning": "test",
+    "new_warden_three_sources": "validation",
+    "taken_after_player_movement": "test",
+    "taken_after_warden_movement": "validation",
+    "scarred_mirror_near_miss": "test",
+    "consumed_feather_near_miss": "validation"
+  },
+  "counts": {
+    "train": 10347,
+    "validation": 2315,
+    "test": 2338
+  },
+  "sha256": {
+    "train": "FD3B589D65F2F7B949E2033A3A5D1FFF79406CC444AED2968856AC9A6E817244",
+    "validation": "E1CA09E1207FBAA1C89BB118ABB9960E0B9E1D30826DECCE948237308E430369",
+    "test": "F9DBA4EA7C4E12E29BE259D8DA3DB4AE0370AF0FDF6F9A376BC858854CC5D2EE",
+    "contradictions": "5D1AD6C64292D8E8CBD0BA8C8A6D3A2B91392F38B1E326D6B2CAEB3030569B03"
+  }
+}

@@ -1,0 +1,631 @@
+{
+  "schema": "moon-below-world-v1",
+  "design_status": "release_locked",
+  "title": "Moon Below",
+  "tagline": "The thing hunting you may be the only lock still holding.",
+  "target_play_minutes": [15, 30],
+  "content_budget": {
+    "rooms": 14,
+    "important_objects": 10,
+    "verb_kinds": 10,
+    "simultaneous_action_min": 3,
+    "simultaneous_action_target_max": 6,
+    "endings": 6,
+    "major_entities": 2
+  },
+  "authority": {
+    "engine_owns": [
+      "room and object state",
+      "inventory and resources",
+      "knowledge and corruption",
+      "Warden movement and capture",
+      "Vesper state",
+      "puzzle outcomes",
+      "ending eligibility and triggers"
+    ],
+    "model_owns": [
+      "wording",
+      "tone",
+      "short valid variation"
+    ]
+  },
+  "verbs": [
+    {"id": "look", "label": "LOOK", "turns": 1, "base_noise": 0},
+    {"id": "listen", "label": "LISTEN", "turns": 1, "base_noise": 0},
+    {"id": "take", "label": "TAKE", "turns": 1, "base_noise": 0},
+    {"id": "use", "label": "USE", "turns": 1, "base_noise": 0},
+    {"id": "enter", "label": "ENTER", "turns": 1, "base_noise": 0},
+    {"id": "hide", "label": "HIDE", "turns": 1, "base_noise": 0},
+    {"id": "wait", "label": "WAIT", "turns": 1, "base_noise": 0},
+    {"id": "speak", "label": "SPEAK", "turns": 1, "base_noise": 1},
+    {"id": "touch", "label": "TOUCH", "turns": 1, "base_noise": 0},
+    {"id": "leave", "label": "LEAVE", "turns": 1, "base_noise": 0}
+  ],
+  "turn_order": [
+    "validate the selected context action",
+    "apply the deterministic player transition",
+    "check collision caused by entering the Warden room",
+    "increment turn and update lamp fuel for each consumed turn",
+    "apply action noise and update the Warden target",
+    "move the Warden according to alertness and turn parity",
+    "resolve hide, feather ward, capture, and ending predicates",
+    "derive the nine narration-state tokens",
+    "generate wording for the already-resolved transition"
+  ],
+  "state_layout": {
+    "serialized_bytes": 16,
+    "fields": [
+      {"byte": 0, "name": "room", "encoding": "0..13"},
+      {"byte": 1, "name": "inventory", "encoding": "lamp, oil, crank, moon_key, fork, mirror, prism, feather bits"},
+      {"byte": 2, "name": "knowledge", "encoding": "echo, chart, bind, turn, break, warden_rule bits"},
+      {"byte": 3, "name": "world_flags_0", "encoding": "pump_primed, pump_drained, reliquary_open, vein_open, hatch_open, lens_aligned, key_purified, rain_cleansed"},
+      {"byte": 4, "name": "world_flags_1", "encoding": "bell_spent, clockwork_primed, oil_spent, hide_cellar_spent, hide_stair_spent, hide_hall_spent, hide_workshop_spent, unknown_rune_touched"},
+      {"byte": 5, "name": "object_modes", "encoding": "crank_commit:2, mirror_mode:2, prism_mode:2, reserved:2"},
+      {"byte": 6, "name": "warden_room", "encoding": "threat node 0..9, 15=removed"},
+      {"byte": 7, "name": "warden_target", "encoding": "threat node 0..9"},
+      {"byte": 8, "name": "warden_meta", "encoding": "alertness:2, quiet_streak:1, patrol_cursor:4, reserved:1"},
+      {"byte": 9, "name": "resource_meta", "encoding": "lamp_fuel:3, lamp_on:1, lamp_phase:2, corruption:2"},
+      {"byte": 10, "name": "vesper_meta", "encoding": "state:3, warned:1, reserved:4"},
+      {"byte": 11, "name": "turn_count", "encoding": "saturating uint8"},
+      {"byte": 12, "name": "prng_low", "encoding": "xorshift16 wording seed only"},
+      {"byte": 13, "name": "prng_high", "encoding": "xorshift16 wording seed only"},
+      {"byte": 14, "name": "ending", "encoding": "0=none, 1..6 ending identifier"},
+      {"byte": 15, "name": "last_outcome", "encoding": "transition outcome identifier"}
+    ],
+    "initial": {
+      "room": "flooded_cellar",
+      "inventory": [],
+      "knowledge": [],
+      "lamp_fuel": 0,
+      "lamp_on": false,
+      "corruption": 0,
+      "warden_room": "observatory_dome",
+      "warden_target": "observatory_dome",
+      "warden_alertness": 0,
+      "vesper_state": "unmet",
+      "turn_count": 0,
+      "ending": "none"
+    }
+  },
+  "systems": {
+    "lamp": {
+      "fuel_range": [0, 6],
+      "take_fuel": 4,
+      "oil_refill": 3,
+      "burn_rule": "Every fourth consumed turn while lit removes one fuel; fuel zero extinguishes the lamp.",
+      "dark_rule": "Entering a dark room without a lit lamp adds one noise and prevents clue-reading or precision object actions there.",
+      "ambient_rooms": ["rain_court", "owl_roost", "observatory_dome"],
+      "tradeoff": "Oil can refill the lamp or prime one machine, never both."
+    },
+    "corruption": {
+      "range": [0, 3],
+      "gains": [
+        {"event": "take_moon_key", "amount": 1},
+        {"event": "cross_flooded_sluice", "amount": 1},
+        {"event": "force_orrery", "amount": 1},
+        {"event": "touch_unknown_gate_rune", "amount": 1, "once": true}
+      ],
+      "reductions": [
+        {"event": "purify_key_with_mirror", "result": 0, "cost": "mirror becomes scarred"},
+        {"event": "moonwash_with_allied_vesper", "amount": 1, "once": true, "turns": 3}
+      ],
+      "effects": [
+        "At two, narration mood becomes intrusive and Vesper will not ally until corruption falls.",
+        "At three, Vesper flees, CLAIM becomes available at the gate, and Warden alertness cannot decay below one while the player is in a vulnerable room; sanctuary quiet may still reset it to zero."
+      ]
+    },
+    "knowledge": {
+      "bits": [
+        {"id": "echo", "source": "LISTEN at the idle Pump Gallery", "effect": "enables the low-high-low fork answer at the Ossuary"},
+        {"id": "chart", "source": "read the Star Chart with light", "effect": "enables true orrery alignment"},
+        {"id": "bind", "source": "read the reverse side of the Star Chart", "effect": "enables BIND at the Moon Gate"},
+        {"id": "turn", "source": "true orrery alignment or allied Vesper", "effect": "enables TURN at the Moon Gate"},
+        {"id": "break", "source": "open the Reliquary", "effect": "opens the bone vein and enables SEVER checks"},
+        {"id": "warden_rule", "source": "allied Vesper or observe the Bone Bell response", "effect": "LISTEN shows the exact adjacent threshold and exposes deliberate lures"}
+      ]
+    },
+    "vesper": {
+      "states": ["unmet", "wary", "allied", "fled"],
+      "rules": [
+        "Entering the roost with corruption three immediately sets fled.",
+        "Entering with the lamp lit changes unmet to wary.",
+        "SPEAK with the lamp off and corruption zero or one changes unmet or wary to allied, grants the feather, and teaches turn and warden_rule.",
+        "TOUCH before alliance changes unmet or wary to fled permanently.",
+        "At corruption two, SPEAK gives a warning but no alliance; lowering corruption permits a later attempt."
+      ]
+    },
+    "warden": {
+      "nodes": [
+        "flooded_cellar",
+        "pump_gallery",
+        "ossuary",
+        "service_stair",
+        "west_hall",
+        "lens_workshop",
+        "rain_court",
+        "clockwork_chamber",
+        "observatory_dome",
+        "moon_shaft"
+      ],
+      "safe_rooms": ["star_archive", "reliquary", "owl_roost", "moon_gate"],
+      "graph_edges": [
+        ["flooded_cellar", "pump_gallery"],
+        ["flooded_cellar", "ossuary"],
+        ["pump_gallery", "service_stair"],
+        ["service_stair", "west_hall"],
+        ["west_hall", "lens_workshop"],
+        ["west_hall", "rain_court"],
+        ["lens_workshop", "clockwork_chamber"],
+        ["rain_court", "clockwork_chamber"],
+        ["clockwork_chamber", "observatory_dome"],
+        ["observatory_dome", "moon_shaft"]
+      ],
+      "patrol_cycle": [
+        "observatory_dome",
+        "clockwork_chamber",
+        "lens_workshop",
+        "west_hall",
+        "service_stair",
+        "pump_gallery",
+        "flooded_cellar",
+        "ossuary",
+        "flooded_cellar",
+        "pump_gallery",
+        "service_stair",
+        "west_hall",
+        "rain_court",
+        "clockwork_chamber"
+      ],
+      "movement": [
+        "At alertness zero or one, move once after every even-numbered turn.",
+        "At alertness two or three, move once after every consumed turn.",
+        "Noise one sets the target to the player's vulnerable room, or the threshold just left for a safe room, and raises alertness to at least two.",
+        "Noise two does the same, raises alertness to three, and grants one additional movement step.",
+        "Pursuit uses a generated first-step table over the fixed graph; equal paths use node-id order.",
+        "Two consecutive noise-zero turns lower alertness by one and clear the quiet streak.",
+        "At alertness zero the Warden advances the stored patrol cursor and follows the patrol cycle instead of a sound target.",
+        "Every pursuit step resets the patrol cursor to the lowest cycle index containing the destination room, making return to patrol deterministic."
+      ],
+      "capture": [
+        "Collision in a vulnerable room resolves immediately after player movement and after each Warden step.",
+        "A valid HIDE covers only the current action resolution; a successful evasion permanently spends that room's hiding place, sends the Warden to its next patrol node, and sets alertness to one.",
+        "An intact feather automatically prevents one otherwise-fatal collision, consumes the feather, moves the Warden to its patrol predecessor, and sets alertness to one.",
+        "Without either protection, collision triggers taken_below."
+      ],
+      "telegraph": "A deterministic status glyph always shows STILL, ECHO, NEAR, or HERE. LISTEN returns FAR, ADJACENT, or a precise adjacent threshold when warden_rule is known. Generated prose is never the sole warning."
+    }
+  },
+  "rooms": [
+    {
+      "id": "flooded_cellar",
+      "index": 0,
+      "name": "Flooded Cellar",
+      "purpose": "Immediate objective, lamp decision, and risky lower shortcut.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "flooded_cellar",
+      "connections": [
+        {"to": "pump_gallery", "label": "ENTER PUMP", "condition": "always", "noise": 0},
+        {"to": "ossuary", "label": "ENTER SLUICE", "condition": "always", "noise": "0 if pump_drained, otherwise 1", "effects": "if not pump_drained: corruption +1 and one immediate lamp fuel loss when lit"}
+      ],
+      "objects": ["brass_lamp"],
+      "actions": ["LOOK", "LISTEN", "TAKE LAMP", "LIGHT/EXTINGUISH", "ENTER PUMP", "ENTER SLUICE", "HIDE IN LOCKER when threat near and locker unspent"],
+      "variants": ["water high or drained", "lamp present or taken", "Warden proximity"],
+      "hazards": ["flooded sluice corruption", "Warden", "dark stumble"],
+      "clues": ["scratches point upward", "three water lines foreshadow the pump rhythm"],
+      "irreversible": ["spending the locker", "crossing the flooded sluice raises corruption"]
+    },
+    {
+      "id": "pump_gallery",
+      "index": 1,
+      "name": "Pump Gallery",
+      "purpose": "Early crank and oil trade-off; source of the echo clue.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "pump_gallery",
+      "connections": [
+        {"to": "flooded_cellar", "label": "ENTER CELLAR", "condition": "always", "noise": 0},
+        {"to": "service_stair", "label": "ENTER STAIR", "condition": "always", "noise": 0},
+        {"to": "ossuary", "label": "ENTER DRAIN", "condition": "pump_drained", "noise": 0}
+      ],
+      "objects": ["oil_flask", "iron_crank"],
+      "actions": ["LOOK", "LISTEN", "TAKE OIL", "TAKE CRANK", "USE OIL ON PUMP", "USE CRANK ON PUMP", "LIGHT/EXTINGUISH"],
+      "variants": ["idle, primed, or drained", "crank present, carried, or committed"],
+      "hazards": ["unprimed crank creates noise 2", "Warden"],
+      "clues": ["LISTEN while idle learns low-high-low", "oil can silence metal or feed flame"],
+      "irreversible": ["oil priming consumes oil", "installing crank commits it to the pump and opens the lower route"]
+    },
+    {
+      "id": "ossuary",
+      "index": 2,
+      "name": "Ossuary",
+      "purpose": "Knowledge lock, deliberate sound lure, and lower-route threshold.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "ossuary",
+      "connections": [
+        {"to": "flooded_cellar", "label": "ENTER SLUICE", "condition": "always", "noise": "0 if pump_drained, otherwise 1"},
+        {"to": "pump_gallery", "label": "ENTER DRAIN", "condition": "pump_drained", "noise": 0},
+        {"to": "reliquary", "label": "ENTER SILVER DOOR", "condition": "reliquary_open", "noise": 0}
+      ],
+      "objects": ["bone_bell"],
+      "actions": ["LOOK", "LISTEN", "USE FORK", "TOUCH BELL", "ENTER exits"],
+      "variants": ["flooded or drained", "bell intact or spent", "silver door closed or open"],
+      "hazards": ["wrong fork use creates noise 2", "bell lure creates noise 2", "Warden"],
+      "clues": ["three rib niches correspond to low-high-low", "the Warden follows the bell rather than the bearer"],
+      "irreversible": ["the bell cracks after one ring", "opening the Reliquary remains permanent"]
+    },
+    {
+      "id": "service_stair",
+      "index": 3,
+      "name": "Service Stair",
+      "purpose": "Tense connector and readable first threat encounter.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "service_stair",
+      "connections": [
+        {"to": "pump_gallery", "label": "ENTER PUMP", "condition": "always", "noise": 0},
+        {"to": "west_hall", "label": "ENTER HALL", "condition": "always", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "ENTER PUMP", "ENTER HALL", "HIDE IN ALCOVE when threat near and alcove unspent", "WAIT"],
+      "variants": ["dry or dripping after pump", "alcove fresh or exposed"],
+      "hazards": ["Warden", "dark stumble"],
+      "clues": ["footprints stop at the walls, suggesting sound pursuit"],
+      "irreversible": ["spending the alcove"]
+    },
+    {
+      "id": "west_hall",
+      "index": 4,
+      "name": "West Hall",
+      "purpose": "Central route-choice hub.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "west_hall",
+      "connections": [
+        {"to": "service_stair", "label": "ENTER STAIR", "condition": "always", "noise": 0},
+        {"to": "star_archive", "label": "ENTER ARCHIVE", "condition": "always", "noise": 0},
+        {"to": "lens_workshop", "label": "ENTER WORKSHOP", "condition": "always", "noise": 0},
+        {"to": "rain_court", "label": "ENTER COURT", "condition": "always", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN or HIDE IN CURTAINS when threatened", "four ENTER actions"],
+      "variants": ["curtains fresh or exposed", "threat far or near"],
+      "hazards": ["four approaches let the Warden cut routes", "dark stumble"],
+      "clues": ["door emblems identify stars, glass, and rain without exposition"],
+      "irreversible": ["spending the curtains"]
+    },
+    {
+      "id": "star_archive",
+      "index": 5,
+      "name": "Star Archive",
+      "purpose": "Safe knowledge room and voluntary cursed-key commitment.",
+      "ambient": "dark",
+      "safe": true,
+      "threat_node": null,
+      "connections": [
+        {"to": "west_hall", "label": "LEAVE ARCHIVE", "condition": "always", "noise": 0}
+      ],
+      "objects": ["moon_key", "star_chart"],
+      "actions": ["LOOK", "LISTEN", "TOUCH CHART", "TAKE MOON KEY", "LIGHT/EXTINGUISH", "LEAVE ARCHIVE"],
+      "variants": ["chart unread or learned", "key sealed or carried", "corruption tone"],
+      "hazards": ["taking the key raises corruption and alertness floor at corruption three", "the Warden can wait outside"],
+      "clues": ["chart teaches BIND and the true eclipse alignment", "marginal note says the hunter guards the lock"],
+      "irreversible": ["taking the Moon Key cannot be undone"]
+    },
+    {
+      "id": "lens_workshop",
+      "index": 6,
+      "name": "Lens Workshop",
+      "purpose": "Optional tools for the lower and hidden routes.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "lens_workshop",
+      "connections": [
+        {"to": "west_hall", "label": "ENTER HALL", "condition": "always", "noise": 0},
+        {"to": "clockwork_chamber", "label": "ENTER GEARS", "condition": "always", "noise": 0}
+      ],
+      "objects": ["tuning_fork", "eclipse_prism"],
+      "actions": ["LOOK", "LISTEN", "TAKE FORK", "TAKE PRISM", "ENTER exits", "HIDE IN CABINET when threat near and cabinet unspent"],
+      "variants": ["tools present or taken", "cabinet fresh or exposed"],
+      "hazards": ["loose glass makes dark entry noise 2 instead of 1", "Warden"],
+      "clues": ["fork has three marked tones", "prism inscription mentions a silver reflection"],
+      "irreversible": ["spending the cabinet"]
+    },
+    {
+      "id": "reliquary",
+      "index": 7,
+      "name": "Silver Reliquary",
+      "purpose": "Safe lower-route reward, BREAK knowledge, mirror trade-off, and hidden shaft access.",
+      "ambient": "dark",
+      "safe": true,
+      "threat_node": null,
+      "connections": [
+        {"to": "ossuary", "label": "LEAVE TO BONES", "condition": "reliquary_open", "noise": 0},
+        {"to": "moon_shaft", "label": "ENTER BONE VEIN", "condition": "vein_open", "noise": 0}
+      ],
+      "objects": ["silver_mirror"],
+      "actions": ["LOOK", "LISTEN", "TAKE MIRROR", "TOUCH BREAK RUNE", "USE MIRROR ON KEY", "ENTER/LEAVE"],
+      "variants": ["mirror present, carried, installed elsewhere, or scarred", "bone vein sealed or open"],
+      "hazards": ["purification destroys the mirror's focusing value", "Warden may wait at either vulnerable threshold"],
+      "clues": ["opening the room grants BREAK", "silver reflects the presence but absorbs its stain"],
+      "irreversible": ["opening the bone vein", "purifying the key scars the mirror"]
+    },
+    {
+      "id": "rain_court",
+      "index": 8,
+      "name": "Rain Court",
+      "purpose": "Lit route split, corruption recovery at time cost, and access to Vesper.",
+      "ambient": "eclipse",
+      "safe": false,
+      "threat_node": "rain_court",
+      "connections": [
+        {"to": "west_hall", "label": "ENTER HALL", "condition": "always", "noise": 0},
+        {"to": "owl_roost", "label": "ENTER ROOST", "condition": "always", "noise": 0},
+        {"to": "clockwork_chamber", "label": "ENTER GEAR WALK", "condition": "always", "noise": 1}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "WAIT IN RAIN when Vesper allied and corruption > 0 and rain unused", "ENTER exits"],
+      "variants": ["moonwash unused or spent", "Warden approach from hall or gears"],
+      "hazards": ["moonwash consumes three full turns", "gear walk always creates noise 1", "Warden"],
+      "clues": ["rain falls upward near the roost", "moonwash reacts only after Vesper's guidance"],
+      "irreversible": ["moonwash works once"]
+    },
+    {
+      "id": "clockwork_chamber",
+      "index": 9,
+      "name": "Clockwork Chamber",
+      "purpose": "Machine-route crank commitment and noisy cross-route junction.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "clockwork_chamber",
+      "connections": [
+        {"to": "lens_workshop", "label": "ENTER WORKSHOP", "condition": "always", "noise": 0},
+        {"to": "rain_court", "label": "ENTER GEAR WALK", "condition": "always", "noise": 1},
+        {"to": "observatory_dome", "label": "ENTER DOME", "condition": "crank_commit == clockwork", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "USE OIL ON GEARS", "USE CRANK ON GEARS", "ENTER exits"],
+      "variants": ["gears locked, primed, or moving", "dome stair closed or open"],
+      "hazards": ["unprimed crank creates noise 2", "Warden", "gear walk noise"],
+      "clues": ["the crank socket matches the pump", "working gears expose a quiet stair"],
+      "irreversible": ["installing crank commits it to clockwork", "oil priming consumes oil"]
+    },
+    {
+      "id": "owl_roost",
+      "index": 10,
+      "name": "Owl Roost",
+      "purpose": "Single relationship system, alternate TURN knowledge, and one-use protection.",
+      "ambient": "eclipse",
+      "safe": true,
+      "threat_node": null,
+      "connections": [
+        {"to": "rain_court", "label": "LEAVE TO COURT", "condition": "always", "noise": 0},
+        {"to": "observatory_dome", "label": "ENTER DOME", "condition": "always", "noise": 0}
+      ],
+      "objects": ["vesper_feather"],
+      "actions": ["LOOK", "LISTEN", "SPEAK TO VESPER", "TOUCH VESPER", "LIGHT/EXTINGUISH", "ENTER/LEAVE"],
+      "variants": ["Vesper unmet, wary, allied, or fled", "lamp lit or dark", "corruption band"],
+      "hazards": ["touching Vesper before alliance drives it away", "corruption three drives it away", "the Warden can wait outside"],
+      "clues": ["Vesper teaches TURN and that the Warden follows sound", "the feather trembles near capture"],
+      "irreversible": ["Vesper can flee permanently", "the feather is granted once"]
+    },
+    {
+      "id": "observatory_dome",
+      "index": 11,
+      "name": "Observatory Dome",
+      "purpose": "Major realization, survival exit, orrery puzzle, and hidden-ending focus assembly.",
+      "ambient": "eclipse",
+      "safe": false,
+      "threat_node": "observatory_dome",
+      "connections": [
+        {"to": "owl_roost", "label": "ENTER ROOST", "condition": "always", "noise": 0},
+        {"to": "clockwork_chamber", "label": "ENTER GEARS", "condition": "crank_commit == clockwork", "noise": 0},
+        {"to": "moon_shaft", "label": "ENTER MOON LIFT", "condition": "hatch_open", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "USE PRISM", "USE MIRROR", "TOUCH ORRERY/ALIGN CHART", "TOUCH ORRERY/FORCE", "LEAVE AT DAWN when hatch_open", "ENTER exits"],
+      "variants": ["orrery idle, truly aligned, or forced", "prism absent or installed", "mirror absent, installed, or scarred", "hatch closed or open"],
+      "hazards": ["forcing creates noise 2 and corruption +1", "Warden"],
+      "clues": ["the Warden's chains descend with the lift", "true alignment reveals that TURN means release, not escape"],
+      "irreversible": ["forcing prevents lens focus", "installed mirror and prism cannot be recovered", "LEAVE triggers fled_at_dawn"]
+    },
+    {
+      "id": "moon_shaft",
+      "index": 12,
+      "name": "Moon Shaft",
+      "purpose": "Final exposed approach where route preparation is tested.",
+      "ambient": "dark",
+      "safe": false,
+      "threat_node": "moon_shaft",
+      "connections": [
+        {"to": "observatory_dome", "label": "ENTER LIFT", "condition": "hatch_open", "noise": 0},
+        {"to": "reliquary", "label": "ENTER BONE VEIN", "condition": "vein_open", "noise": 0},
+        {"to": "moon_gate", "label": "ENTER MOON GATE", "condition": "moon_key carried", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "ENTER available exits"],
+      "variants": ["lift open or closed", "bone vein open or closed", "key present or absent"],
+      "hazards": ["no permanent safe hiding place", "Warden can approach from dome only and collision is lethal without feather"],
+      "clues": ["chains run from the Warden toward the gate, revealing its role"],
+      "irreversible": ["none before a final rune action; the player may retreat from the Gate"]
+    },
+    {
+      "id": "moon_gate",
+      "index": 13,
+      "name": "Moon Gate",
+      "purpose": "Safe deterministic ending chamber with choices accumulated through the run.",
+      "ambient": "eclipse",
+      "safe": true,
+      "threat_node": null,
+      "connections": [
+        {"to": "moon_shaft", "label": "LEAVE GATE", "condition": "ending == none", "noise": 0}
+      ],
+      "objects": [],
+      "actions": ["LOOK", "LISTEN", "TOUCH BIND when eligible", "TOUCH TURN when eligible", "TOUCH SEVER when eligible", "TOUCH CLAIM when eligible", "LEAVE GATE"],
+      "variants": ["available rune actions derive only from knowledge and accumulated state", "focused or unfocused eclipse", "corruption band"],
+      "hazards": ["unknown rune touch raises corruption once but does not invent an ending", "reasonable choices can be catastrophic"],
+      "clues": ["static rune labels show only learned meanings", "Warden chains visibly tighten for BIND and loosen for TURN"],
+      "irreversible": ["every successful final rune action immediately sets exactly one ending"]
+    }
+  ],
+  "objects": [
+    {"id": "brass_lamp", "starts": "flooded_cellar", "states": ["room", "carried_off", "carried_lit", "empty"], "carried": true, "actions": ["take", "light", "extinguish", "refill"], "systems": ["resource", "knowledge", "noise"], "story": "the former keeper's practical tool", "ending_relevance": "enables low-corruption clue route but is not required"},
+    {"id": "oil_flask", "starts": "pump_gallery", "states": ["room", "carried", "consumed_as_fuel", "consumed_as_primer"], "carried": true, "actions": ["take", "refill lamp", "prime pump", "prime gears"], "systems": ["resource", "noise", "route"], "story": "one reserve for three incompatible needs", "ending_relevance": "indirect through route, fuel, and corruption avoidance"},
+    {"id": "iron_crank", "starts": "pump_gallery", "states": ["room", "carried", "installed_pump", "installed_clockwork"], "carried": true, "actions": ["take", "install"], "systems": ["route", "noise"], "story": "the same keeper's handle fits both machines", "ending_relevance": "selects lower or machine route"},
+    {"id": "moon_key", "starts": "star_archive", "states": ["sealed", "carried_tainted", "carried_purified"], "carried": true, "actions": ["take", "purify", "present at gate"], "systems": ["corruption", "knowledge", "ending"], "story": "the gate's missing tooth", "ending_relevance": "required for every gate ending; not required for the simplest escape route"},
+    {"id": "tuning_fork", "starts": "lens_workshop", "states": ["room", "carried"], "carried": true, "actions": ["take", "play known pattern", "strike blindly"], "systems": ["knowledge", "noise", "route"], "story": "an astronomer's resonant key", "ending_relevance": "opens BREAK route"},
+    {"id": "silver_mirror", "starts": "reliquary", "states": ["room", "carried", "installed_dome", "scarred_by_purification"], "carried": true, "actions": ["take", "purify key", "install in lens"], "systems": ["corruption", "puzzle", "ending"], "story": "silver remembers what it reflects", "ending_relevance": "installed and unscarred for starless_morning; sacrificed for easy purification otherwise"},
+    {"id": "eclipse_prism", "starts": "lens_workshop", "states": ["room", "carried", "installed_dome"], "carried": true, "actions": ["take", "install in lens"], "systems": ["puzzle", "ending"], "story": "splits the eclipse into a cutting line", "ending_relevance": "required for starless_morning"},
+    {"id": "vesper_feather", "starts": "granted by allied Vesper", "states": ["unavailable", "carried", "consumed_as_ward", "committed_to_sever"], "carried": true, "actions": ["automatic ward", "commit at gate"], "systems": ["trust", "threat", "ending"], "story": "proof that the witness chose the player", "ending_relevance": "required intact for starless_morning; otherwise prevents one capture"},
+    {"id": "star_chart", "starts": "star_archive", "states": ["unread", "read"], "carried": false, "actions": ["read with light"], "systems": ["knowledge", "puzzle", "ending"], "story": "reveals BIND and the true alignment", "ending_relevance": "unlocks seal and hidden routes"},
+    {"id": "bone_bell", "starts": "ossuary", "states": ["intact", "spent"], "carried": false, "actions": ["ring once"], "systems": ["threat", "knowledge"], "story": "the old keepers called their guardian", "ending_relevance": "helps lower-route survival but is not a predicate"}
+  ],
+  "puzzles": [
+    {
+      "id": "echo_door",
+      "type": "knowledge plus inventory",
+      "clue": "LISTEN at the idle pump records low-high-low; the fork bears matching tone marks.",
+      "success": "USE FORK at the Ossuary with knowledge.echo opens the Reliquary with noise 0.",
+      "failure": "Without knowledge.echo, STRIKE FORK leaves the door shut and creates noise 2.",
+      "alternate": "None; the Reliquary is optional and the player can finish by another route."
+    },
+    {
+      "id": "orrery_alignment",
+      "type": "knowledge plus state",
+      "clue": "The lit Star Chart records crown-eye-root and identifies BIND.",
+      "success": "TOUCH ALIGN CHART with knowledge.chart opens the hatch, sets lens_aligned, and teaches TURN with noise 0.",
+      "failure": "TOUCH FORCE opens the hatch but creates noise 2, adds corruption 1, and leaves lens_aligned false.",
+      "alternate": "The forced result preserves survival and ordinary gate routes but forbids the hidden ending."
+    },
+    {
+      "id": "machine_commitment",
+      "type": "inventory trade-off",
+      "clue": "Both sockets visibly match the single crank; oil labels mention flame and iron.",
+      "success": "Commit the crank to the pump for the lower route or clockwork for the machine stair.",
+      "failure": "There is no arbitrary failure; the chosen route remains valid through other world links.",
+      "alternate": "The Rain Court and Roost bypass the clockwork stair; the flooded sluice scouts the lower route."
+    },
+    {
+      "id": "gate_language",
+      "type": "accumulated knowledge",
+      "clue": "BIND comes from the chart, TURN from alignment or Vesper, and BREAK from the Reliquary.",
+      "success": "Only learned rune meanings appear as named actions; exact ending predicates apply.",
+      "failure": "TOUCH UNKNOWN once adds corruption and produces no ending or invented result.",
+      "alternate": "LEAVE returns to the shaft; the player is not forced to guess."
+    }
+  ],
+  "routes": [
+    {
+      "id": "dawn_escape",
+      "identity": "survival and owl route",
+      "required_rooms": ["flooded_cellar", "pump_gallery", "service_stair", "west_hall", "rain_court", "owl_roost", "observatory_dome"],
+      "key_decisions": ["lamp discipline", "approach Vesper in darkness", "align from chart or force the orrery", "leave instead of descending"],
+      "reachable_endings": ["fled_at_dawn", "taken_below"],
+      "estimated_committed_turns": [32, 48]
+    },
+    {
+      "id": "keeper_route",
+      "identity": "archive and machine route",
+      "required_rooms": ["flooded_cellar", "pump_gallery", "service_stair", "west_hall", "star_archive", "lens_workshop", "clockwork_chamber", "observatory_dome", "moon_shaft", "moon_gate"],
+      "key_decisions": ["carry crank upstairs", "take the Moon Key", "align or force", "bind, turn, or claim"],
+      "reachable_endings": ["sealed_mercy", "open_sky", "new_warden", "taken_below", "fled_at_dawn"],
+      "estimated_committed_turns": [42, 62]
+    },
+    {
+      "id": "silver_route",
+      "identity": "echo, Reliquary, and hidden route",
+      "required_rooms": ["flooded_cellar", "pump_gallery", "service_stair", "west_hall", "star_archive", "lens_workshop", "ossuary", "reliquary", "rain_court", "owl_roost", "observatory_dome", "moon_shaft", "moon_gate"],
+      "key_decisions": ["commit crank to pump or brave water", "retain oil and mirror", "ally with Vesper", "install prism and mirror", "preserve the feather", "sever rather than bind"],
+      "reachable_endings": ["starless_morning", "sealed_mercy", "open_sky", "taken_below"],
+      "estimated_committed_turns": [58, 82]
+    }
+  ],
+  "endings": [
+    {
+      "id": "fled_at_dawn",
+      "number": 1,
+      "final_action": "LEAVE AT DAWN in observatory_dome",
+      "predicate": "hatch_open && ending == none",
+      "required": ["hatch_open"],
+      "forbidden": ["any prior ending"],
+      "meaning": "Straightforward survival; the player escapes while knowingly leaving the gate and Warden below.",
+      "rarity_percent": 35,
+      "discoverability": "The roof hatch and LEAVE label are static and visible after the orrery opens."
+    },
+    {
+      "id": "sealed_mercy",
+      "number": 2,
+      "final_action": "TOUCH BIND in moon_gate",
+      "predicate": "moon_key && knowledge.bind && corruption <= 2 && ending == none",
+      "required": ["moon_key", "knowledge.bind"],
+      "forbidden": ["corruption == 3", "any prior ending"],
+      "meaning": "Apparently good but morally ambiguous: the presence is sealed by binding the Warden into the gate forever.",
+      "rarity_percent": 20,
+      "discoverability": "The chart names BIND; chains tightening in the shaft reveal the cost before the final action."
+    },
+    {
+      "id": "open_sky",
+      "number": 3,
+      "final_action": "TOUCH TURN in moon_gate",
+      "predicate": "moon_key && knowledge.turn && ending == none",
+      "required": ["moon_key", "knowledge.turn"],
+      "forbidden": ["any prior ending"],
+      "meaning": "Catastrophic: TURN releases the ancient presence and the eclipse remains open.",
+      "rarity_percent": 10,
+      "discoverability": "The Dome explicitly reveals that TURN means release; a hurried player may still choose it as apparent escape."
+    },
+    {
+      "id": "starless_morning",
+      "number": 4,
+      "final_action": "TOUCH SEVER in moon_gate",
+      "predicate": "moon_key && knowledge.bind && knowledge.turn && knowledge.break && lens_aligned && mirror_mode == installed_dome && prism_mode == installed_dome && vesper_state == allied && feather && corruption <= 1 && ending == none",
+      "required": ["moon_key", "knowledge.bind", "knowledge.turn", "knowledge.break", "lens_aligned", "mirror installed", "prism installed", "Vesper allied", "feather intact", "corruption <= 1"],
+      "forbidden": ["mirror scarred", "orrery forced", "feather consumed", "Vesper fled", "corruption >= 2", "any prior ending"],
+      "meaning": "Difficult hidden ending: reflected eclipse light cuts the presence from the living Warden without replacing one jailer with another.",
+      "rarity_percent": 5,
+      "discoverability": "The prism, mirror, three rune verbs, chain direction, and Vesper's feather each give a separate piece of the solution."
+    },
+    {
+      "id": "new_warden",
+      "number": 5,
+      "final_action": "TOUCH CLAIM in moon_gate",
+      "predicate": "moon_key && corruption == 3 && ending == none",
+      "required": ["moon_key", "corruption == 3"],
+      "forbidden": ["any prior ending"],
+      "meaning": "Power ending: the player takes the chains and becomes the next Warden; the presence remains contained at a personal cost.",
+      "rarity_percent": 10,
+      "discoverability": "At corruption three the key changes its static label to CLAIM and Vesper flees."
+    },
+    {
+      "id": "taken_below",
+      "number": 6,
+      "final_action": "Any action whose resolution produces an unprotected Warden collision",
+      "predicate": "warden_room == player_room && vulnerable_room && !valid_hide && !feather && ending == none",
+      "required": ["unprotected collision"],
+      "forbidden": ["safe room", "successful hide", "feather ward", "any prior ending"],
+      "meaning": "Failure ending: the guardian mistakes or accepts the player as part of the seal.",
+      "rarity_percent": 20,
+      "discoverability": "The exact threat glyph, LISTEN result, noise rules, spent-hide markers, and feather icon make the cause legible."
+    }
+  ],
+  "narration_prompt": {
+    "context_tokens": 20,
+    "prompt_tokens": 9,
+    "visible_narration_tokens_max_including_period": 10,
+    "eos_tokens": 1,
+    "slots": [
+      "ROOM",
+      "LIGHT",
+      "THREAT_PROXIMITY",
+      "PLAYER_CONDITION",
+      "SALIENT_ITEM",
+      "LOCAL_OBJECT",
+      "ACTION",
+      "OUTCOME",
+      "MOOD"
+    ],
+    "compression": "Choose exactly one transition-relevant item and local object; derive proximity, condition, outcome, and mood from full state. Omitted remote flags cannot alter the resolved transition's sentence semantics.",
+    "invariant": "The nine prompt tokens plus at most ten visible tokens and EOS fit CTX20 exactly."
+  }
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use Moon Below in research or teaching, please cite it."
+title: "Moon Below: A Generative Transformer Adventure for Game Boy"
+type: software
+authors:
+  - family-names: Perez
+    given-names: Pedro
+repository-code: "https://github.com/pjperez/moon-below"
+url: "https://github.com/pjperez/moon-below"
+version: "1.0.0-rc1"
+date-released: 2026-07-14
+license: MIT
+abstract: >-
+  A standalone generative horror adventure whose quantized transformer runs
+  locally in a Game Boy-compatible ROM and produces state-conditioned narration.
+keywords:
+  - Game Boy
+  - embedded machine learning
+  - transformer
+  - quantization
+  - generative game

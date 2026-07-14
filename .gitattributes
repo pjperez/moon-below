@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.gb binary
+*.gif binary
+*.png binary
+*.pt binary
+*.zip binary
+*.jsonl text eol=lf
+*.s text eol=lf

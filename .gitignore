@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.o
+*.rel
+*.asm
+*.lst
+*.sym
+*.noi
+*.map
+*.ihx
+.venv/
+build/
+gb/*.bo?.o
+gb/moon-below-repro*
+native/moon-below-native*
+
+# Release artifacts are generated locally and attached to GitHub releases.
+releases/

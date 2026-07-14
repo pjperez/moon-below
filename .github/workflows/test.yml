@@ -1,0 +1,36 @@
+name: Tests and audits
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Install GBDK-2020 4.5.0
+        run: |
+          curl -L --fail -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/4.5.0/gbdk-linux64.tar.gz
+          tar -xzf gbdk.tar.gz -C "$RUNNER_TEMP"
+      - name: Build
+        env:
+          GBDK_HOME: ${{ runner.temp }}/gbdk
+        run: make rom PYTHON=python3
+      - name: Deterministic and parity tests
+        run: make test PYTHON=python3
+      - name: ML behavior and sentence-table audit
+        run: |
+          python adventure/game/evaluate_masks.py --integer-prompts 512
+          python adventure/game/audit_model.py
+          python tools/audit_rom.py gb/moon-below.gb --json build/reports/rom-audit.json --vocab adventure/game/data/vocab.json --data adventure/game/data --manifest build/reports/manifest.json
+      - name: Production ROM verification
+        run: |
+          python tools/verify_rom.py --rom gb/moon-below.gb --output build/reports/rom-verification.json
+          python tools/verify_ui.py --rom gb/moon-below.gb --output build/reports/ui-verification.json --screenshots

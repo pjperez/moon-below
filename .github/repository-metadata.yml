@@ -1,0 +1,13 @@
+description: Generative horror adventure with a quantized transformer running locally in a Game Boy-compatible ROM.
+homepage: https://github.com/pjperez/moon-below/releases
+topics:
+  - game-boy
+  - gbdk
+  - transformer
+  - embedded-ml
+  - generative-ai
+  - retrocomputing
+  - game-development
+  - lr35902
+  - quantization
+social-preview: screenshots/composites/social-preview.png

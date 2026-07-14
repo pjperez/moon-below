@@ -1,0 +1,61 @@
+#ifndef MOON_ENGINE_H
+#define MOON_ENGINE_H
+
+#include <stdint.h>
+
+#ifndef BANKED
+#define BANKED
+#endif
+
+#define MOON_STATE_BYTES 16u
+#define MOON_MAX_ACTIONS 6u
+#define MOON_PROMPT_TOKENS 9u
+
+typedef struct MoonState {
+    uint8_t bytes[MOON_STATE_BYTES];
+} MoonState;
+
+typedef struct MoonTransitionMeta {
+    uint8_t valid;
+    uint8_t turns;
+    uint8_t noise;
+} MoonTransitionMeta;
+
+typedef enum MoonEnding {
+    MOON_END_NONE = 0,
+    MOON_END_FLED_AT_DAWN = 1,
+    MOON_END_SEALED_MERCY = 2,
+    MOON_END_OPEN_SKY = 3,
+    MOON_END_STARLESS_MORNING = 4,
+    MOON_END_NEW_WARDEN = 5,
+    MOON_END_TAKEN_BELOW = 6
+} MoonEnding;
+
+typedef enum MoonAction {
+    MOON_ACT_LOOK = 0, MOON_ACT_LISTEN = 1, MOON_ACT_HIDE = 2, MOON_ACT_WAIT = 3,
+    MOON_ACT_TAKE_LAMP = 4, MOON_ACT_TOGGLE_LAMP = 5, MOON_ACT_REFILL_LAMP = 6,
+    MOON_ACT_TAKE_OIL = 7, MOON_ACT_TAKE_CRANK = 8, MOON_ACT_PRIME_PUMP = 9,
+    MOON_ACT_INSTALL_PUMP = 10, MOON_ACT_ENTER_CELLAR = 11, MOON_ACT_ENTER_PUMP = 12,
+    MOON_ACT_ENTER_SLUICE = 13, MOON_ACT_ENTER_DRAIN = 14, MOON_ACT_ENTER_STAIR = 15,
+    MOON_ACT_ENTER_HALL = 16, MOON_ACT_ENTER_ARCHIVE = 17, MOON_ACT_LEAVE_ARCHIVE = 18,
+    MOON_ACT_ENTER_WORKSHOP = 19, MOON_ACT_ENTER_GEARS = 20, MOON_ACT_ENTER_COURT = 21,
+    MOON_ACT_ENTER_ROOST = 22, MOON_ACT_ENTER_DOME = 23, MOON_ACT_ENTER_SHAFT = 24,
+    MOON_ACT_ENTER_OSSUARY = 25, MOON_ACT_ENTER_RELIQUARY = 26, MOON_ACT_ENTER_GATE = 27,
+    MOON_ACT_LEAVE_GATE = 28, MOON_ACT_TAKE_FORK = 29, MOON_ACT_TAKE_PRISM = 30,
+    MOON_ACT_USE_FORK = 31, MOON_ACT_RING_BELL = 32, MOON_ACT_READ_CHART = 33,
+    MOON_ACT_TAKE_KEY = 34, MOON_ACT_TAKE_MIRROR = 35, MOON_ACT_LEARN_BREAK = 36,
+    MOON_ACT_OPEN_VEIN = 37, MOON_ACT_PURIFY_KEY = 38, MOON_ACT_MOONWASH = 39,
+    MOON_ACT_PRIME_GEARS = 40, MOON_ACT_INSTALL_GEARS = 41, MOON_ACT_SPEAK_VESPER = 42,
+    MOON_ACT_TOUCH_VESPER = 43, MOON_ACT_INSTALL_PRISM = 44, MOON_ACT_INSTALL_MIRROR = 45,
+    MOON_ACT_ALIGN_ORRERY = 46, MOON_ACT_FORCE_ORRERY = 47, MOON_ACT_LEAVE_DAWN = 48,
+    MOON_ACT_TOUCH_UNKNOWN = 49, MOON_ACT_TOUCH_BIND = 50, MOON_ACT_TOUCH_TURN = 51,
+    MOON_ACT_TOUCH_SEVER = 52, MOON_ACT_TOUCH_CLAIM = 53
+} MoonAction;
+
+void moon_reset(MoonState *state, uint16_t seed);
+uint8_t moon_available_actions(const MoonState *state, uint8_t *actions);
+void moon_transition(const MoonState *before, uint8_t action, MoonState *after,
+                     MoonTransitionMeta *meta);
+void moon_encode(const MoonState *state, uint8_t action, uint8_t *tokens);
+
+#endif /* MOON_ENGINE_H */
